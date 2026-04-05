@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getHouseById } from "@/lib/houses";
+import FavoriteButton from "@/components/FavoriteButton";
 
 // Dynamic metadata — tab title shows the listing name
 export async function generateMetadata({ params }) {
@@ -25,7 +26,7 @@ export default async function ListingDetailPage({ params }) {
     return (
         <div>
             {/* Page header */}
-            <section className="bg-gradient-to-r from-emerald-800 to-emerald-600 text-white py-12">
+            <section style={{ background: 'linear-gradient(to right, #065f46, #059669)' }} className="text-white py-12">
                 <div className="container mx-auto px-4">
                     <Link href="/listings" className="text-emerald-200 hover:text-white transition text-sm">
                         ← Back to Listings
@@ -35,7 +36,10 @@ export default async function ListingDetailPage({ params }) {
                             {house.type === "House" ? "🏡" : house.type === "Studio" ? "🏙️" : house.type === "Villa" ? "🏰" : "🏢"}
                         </span>
                         <div>
-                            <h1 className="text-4xl font-bold">{house.title}</h1>
+                            <div className="flex items-center gap-3">
+                                <h1 className="text-4xl font-bold">{house.title}</h1>
+                                <FavoriteButton houseId={house.id} />
+                            </div>
                             <span className="text-emerald-200">{house.type}</span>
                         </div>
                     </div>

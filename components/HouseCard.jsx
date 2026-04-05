@@ -1,4 +1,6 @@
+// Server Component with a Client "island"
 import Link from "next/link";
+import FavoriteButton from "./FavoriteButton";
 
 export default function HouseCard({ id, title, type, address, price, rooms, description, isAvailable = true }) {
     return (
@@ -13,15 +15,18 @@ export default function HouseCard({ id, title, type, address, price, rooms, desc
             <div className="p-4">
                 <div className="flex justify-between items-start mb-2">
                     <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
-                    {isAvailable ? (
-                        <span className="text-xs px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 font-medium">
-                            Available
-                        </span>
-                    ) : (
-                        <span className="text-xs px-2 py-1 rounded-full bg-red-100 text-red-700 font-medium">
-                            Taken
-                        </span>
-                    )}
+                    <div className="flex items-center gap-2">
+                        {id && <FavoriteButton houseId={id} />}
+                        {isAvailable ? (
+                            <span className="text-xs px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 font-medium">
+                                Available
+                            </span>
+                        ) : (
+                            <span className="text-xs px-2 py-1 rounded-full bg-red-100 text-red-700 font-medium">
+                                Taken
+                            </span>
+                        )}
+                    </div>
                 </div>
 
                 <p className="text-sm text-gray-500 mb-1">🏷️ {type}</p>

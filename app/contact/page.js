@@ -6,7 +6,7 @@ export const metadata = {
 export default function ContactPage() {
     return (
         <div>
-            <section className="bg-gradient-to-r from-emerald-800 to-emerald-600 text-white py-12">
+            <section style={{ background: 'linear-gradient(to right, #065f46, #059669)' }} className="text-white py-12">
                 <div className="container mx-auto px-4 text-center">
                     <h1 className="text-4xl font-bold mb-2">Contact Us</h1>
                     <p className="text-lg opacity-90">We are happy to help you find your next home</p>

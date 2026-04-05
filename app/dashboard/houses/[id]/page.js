@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getHouseById } from "@/lib/houses";
+import HouseActions from "@/components/HouseActions";
 
 export default async function DashboardHouseDetailPage({ params }) {
     const { id } = await params;
@@ -22,14 +23,7 @@ export default async function DashboardHouseDetailPage({ params }) {
                         </span>
                         <h1 className="text-3xl font-bold text-gray-900">{house.title}</h1>
                     </div>
-                    <div className="flex gap-2">
-                        <button className="bg-emerald-700 text-white px-4 py-2 rounded hover:bg-emerald-800 text-sm">
-                            Edit
-                        </button>
-                        <button className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 text-sm">
-                            Delete
-                        </button>
-                    </div>
+                    <HouseActions houseId={house.id} />
                 </div>
 
                 <div className="grid grid-cols-2 gap-6 mb-6">
