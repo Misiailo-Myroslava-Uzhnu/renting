@@ -1,9 +1,9 @@
-// HouseCard component — displays a single rental listing using props
-export default function HouseCard({ title, type, address, price, rooms, description, isAvailable = true }) {
+import Link from "next/link";
+
+export default function HouseCard({ id, title, type, address, price, rooms, description, isAvailable = true }) {
     return (
         <div className={`bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition ${!isAvailable ? 'opacity-60' : ''}`}>
 
-            {/* Top color banner */}
             <div className="h-28 bg-emerald-100 flex items-center justify-center">
                 <span className="text-5xl">
                     {type === "House" ? "🏡" : type === "Studio" ? "🏙️" : type === "Villa" ? "🏰" : "🏢"}
@@ -11,7 +11,6 @@ export default function HouseCard({ title, type, address, price, rooms, descript
             </div>
 
             <div className="p-4">
-                {/* Title and availability badge */}
                 <div className="flex justify-between items-start mb-2">
                     <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
                     {isAvailable ? (
@@ -25,17 +24,21 @@ export default function HouseCard({ title, type, address, price, rooms, descript
                     )}
                 </div>
 
-                {/* Key details */}
                 <p className="text-sm text-gray-500 mb-1">🏷️ {type}</p>
                 <p className="text-sm text-gray-500 mb-1">📍 {address}</p>
                 <p className="text-sm text-gray-500 mb-3">🛏️ {rooms} {rooms === 1 ? "room" : "rooms"}</p>
-
-                {/* Description */}
                 <p className="text-gray-600 text-sm mb-4 line-clamp-2">{description}</p>
 
-                {/* Price */}
                 <div className="flex justify-between items-center">
                     <span className="text-emerald-700 font-bold text-lg">${price} / month</span>
+                    {id && (
+                        <Link
+                            href={`/listings/${id}`}
+                            className="text-sm text-emerald-700 hover:text-emerald-900 font-medium"
+                        >
+                            View Details →
+                        </Link>
+                    )}
                 </div>
             </div>
         </div>

@@ -14,7 +14,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "RentHome — House Rental Service",
+  title: {
+    default: "RentHome — House Rental Service",
+    template: "%s | RentHome",
+  },
   description: "Find your perfect home to rent. Browse houses by rooms, price, and location.",
 };
 
