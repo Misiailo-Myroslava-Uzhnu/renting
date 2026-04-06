@@ -3,7 +3,8 @@ import { houses } from "@/lib/houses";
 
 export const metadata = { title: "Manage Houses" };
 
-export default function DashboardHousesPage() {
+export default async function DashboardHousesPage() {
+    await new Promise(resolve => setTimeout(resolve, 1000))
     return (
         <div>
             <div className="flex justify-between items-center mb-6">

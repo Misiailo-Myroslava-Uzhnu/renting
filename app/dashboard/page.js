@@ -3,8 +3,9 @@ import { getHouseStats } from "@/lib/helpers";
 
 export const metadata = { title: "Dashboard" };
 
-export default function DashboardPage() {
-    const stats = getHouseStats();
+export default async function DashboardPage() {
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    const stats = getHouseStats()
 
     return (
         <div>
