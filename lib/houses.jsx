@@ -1,4 +1,7 @@
-export const houses = [
+// lib/houses.jsx
+// Week 6: added CRUD functions for API
+
+let houses = [
     {
         id: 1,
         title: "Cozy Studio in City Center",
@@ -79,14 +82,57 @@ export const houses = [
         description: "Charming villa surrounded by nature, with a terrace, BBQ area, and mountain views.",
         isAvailable: true,
     },
-];
+]
+
+let nextId = 9
+
+export { houses }
 
 // Helper: find a single house by ID
 export function getHouseById(id) {
-    return houses.find((house) => house.id === Number(id));
+    return houses.find((house) => house.id === Number(id))
 }
 
 // Helper: get unique property types for filter buttons
 export function getTypes() {
-    return ["All", ...new Set(houses.map((h) => h.type))];
+    return ["All", ...new Set(houses.map((h) => h.type))]
+}
+
+// Create a new house and add it to the array
+export function addHouse(data) {
+    const newHouse = {
+        id: nextId++,
+        title: data.title,
+        type: data.type || 'Apartment',
+        address: data.address || '',
+        price: Number(data.price),
+        rooms: Number(data.rooms),
+        description: data.description || '',
+        isAvailable: data.isAvailable !== undefined ? Boolean(data.isAvailable) : true,
+    }
+    houses.push(newHouse)
+    return newHouse
+}
+
+// Update a house by ID; returns null if not found
+export function updateHouse(id, data) {
+    const index = houses.findIndex((house) => house.id === Number(id))
+    if (index === -1) return null
+    houses[index] = {
+        ...houses[index],
+        ...data,
+        id: houses[index].id, // ID never changes
+        price: Number(data.price ?? houses[index].price),
+        rooms: Number(data.rooms ?? houses[index].rooms),
+    }
+    return houses[index]
+}
+
+// Delete a house by ID; returns the deleted object or null
+export function deleteHouse(id) {
+    const index = houses.findIndex((house) => house.id === Number(id))
+    if (index === -1) return null
+    const deleted = houses[index]
+    houses.splice(index, 1)
+    return deleted
 }

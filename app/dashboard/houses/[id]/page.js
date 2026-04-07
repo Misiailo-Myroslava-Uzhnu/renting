@@ -1,13 +1,52 @@
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { getHouseById } from "@/lib/houses";
-import HouseActions from "@/components/HouseActions";
+'use client'
+import { useState, useEffect, use } from 'react'
+import Link from 'next/link'
+import HouseActions from '@/components/HouseActions'
 
-export default async function DashboardHouseDetailPage({ params }) {
-    const { id } = await params;
-    const house = getHouseById(id);
+export default function DashboardHouseDetailPage({ params }) {
+    const { id } = use(params)
+    const [house, setHouse] = useState(null)
+    const [loading, setLoading] = useState(true)
+    const [error, setError] = useState(null)
 
-    if (!house) notFound();
+    useEffect(() => {
+        async function fetchHouse() {
+            try {
+                const response = await fetch(`/api/houses/${id}`)
+                if (!response.ok) {
+                    if (response.status === 404) throw new Error('House not found')
+                    throw new Error('Failed to load')
+                }
+                const data = await response.json()
+                setHouse(data)
+            } catch (err) {
+                setError(err.message)
+            } finally {
+                setLoading(false)
+            }
+        }
+        fetchHouse()
+    }, [id])
+
+    if (loading) {
+        return (
+            <div className="flex justify-center items-center py-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-700"></div>
+            </div>
+        )
+    }
+
+    if (error) {
+        return (
+            <div className="text-center py-12">
+                <h1 className="text-4xl font-bold text-gray-400 mb-4">404</h1>
+                <p className="text-gray-600 mb-4">{error}</p>
+                <Link href="/dashboard/houses" className="text-emerald-700 hover:underline">
+                    ← Back to Houses
+                </Link>
+            </div>
+        )
+    }
 
     return (
         <div>
@@ -23,7 +62,7 @@ export default async function DashboardHouseDetailPage({ params }) {
                         </span>
                         <h1 className="text-3xl font-bold text-gray-900">{house.title}</h1>
                     </div>
-                    <HouseActions houseId={house.id} />
+                    <HouseActions houseId={house.id} houseTitle={house.title} />
                 </div>
 
                 <div className="grid grid-cols-2 gap-6 mb-6">
@@ -59,5 +98,5 @@ export default async function DashboardHouseDetailPage({ params }) {
                 </div>
             </div>
         </div>
-    );
+    )
 }
