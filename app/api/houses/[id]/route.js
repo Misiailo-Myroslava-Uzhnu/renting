@@ -1,66 +1,59 @@
 import { NextResponse } from 'next/server'
-import { getHouseById, updateHouse, deleteHouse } from '@/lib/houses'
+import dbConnect from '@/lib/db'
+import House from '@/lib/models/House'
 
-// GET /api/houses/[id] — get a single house by ID
+// GET /api/houses/[id]
 export async function GET(request, { params }) {
+    await dbConnect()
     const { id } = await params
-    const house = getHouseById(id)
-
-    if (!house) {
-        return NextResponse.json(
-            { error: 'House not found' },
-            { status: 404 }
-        )
+    try {
+        const house = await House.findById(id)
+        if (!house) {
+            return NextResponse.json({ error: 'House not found' }, { status: 404 })
+        }
+        return NextResponse.json(house)
+    } catch (error) {
+        return NextResponse.json({ error: 'Invalid ID' }, { status: 400 })
     }
-
-    return NextResponse.json(house)
 }
 
-// PUT /api/houses/[id] — update a house
+// PUT /api/houses/[id]
 export async function PUT(request, { params }) {
+    await dbConnect()
     const { id } = await params
     try {
         const body = await request.json()
-
-        if (!body.title || !body.type || !body.price || !body.rooms) {
-            return NextResponse.json(
-                { error: 'Fields title, type, price, and rooms are required' },
-                { status: 400 }
-            )
+        const house = await House.findByIdAndUpdate(id, body, {
+            new: true,            // return the updated document
+            runValidators: true,  // enforce schema validation on update
+        })
+        if (!house) {
+            return NextResponse.json({ error: 'House not found' }, { status: 404 })
         }
-
-        const updated = updateHouse(id, body)
-
-        if (!updated) {
-            return NextResponse.json(
-                { error: 'House not found' },
-                { status: 404 }
-            )
-        }
-
-        return NextResponse.json(updated)
+        return NextResponse.json(house)
     } catch (error) {
-        return NextResponse.json(
-            { error: 'Invalid JSON body' },
-            { status: 400 }
-        )
+        if (error.name === 'ValidationError') {
+            const messages = Object.values(error.errors).map((e) => e.message)
+            return NextResponse.json({ error: messages.join(', ') }, { status: 400 })
+        }
+        return NextResponse.json({ error: 'Invalid ID' }, { status: 400 })
     }
 }
 
-// DELETE /api/houses/[id] — delete a house
+// DELETE /api/houses/[id]
 export async function DELETE(request, { params }) {
+    await dbConnect()
     const { id } = await params
-    const deleted = deleteHouse(id)
-
-    if (!deleted) {
-        return NextResponse.json(
-            { error: 'House not found' },
-            { status: 404 }
-        )
+    try {
+        const house = await House.findByIdAndDelete(id)
+        if (!house) {
+            return NextResponse.json({ error: 'House not found' }, { status: 404 })
+        }
+        return NextResponse.json({
+            message: `House "${house.title}" has been deleted`,
+            deleted: house,
+        })
+    } catch (error) {
+        return NextResponse.json({ error: 'Invalid ID' }, { status: 400 })
     }
-
-    return NextResponse.json({
-        message: `House "${deleted.title}" has been deleted`,
-        deleted
-    })
 }

@@ -1,69 +1,54 @@
 import { NextResponse } from 'next/server'
-import { houses, addHouse } from '@/lib/houses'
+import dbConnect from '@/lib/db'
+import House from '@/lib/models/House'
 
-// GET /api/houses — list with optional filtering
+// GET /api/houses
+// GET /api/houses?type=Studio
+// GET /api/houses?search=villa
+// GET /api/houses?available=true
 export async function GET(request) {
+    await dbConnect()
+
     const { searchParams } = new URL(request.url)
     const type = searchParams.get('type')
     const search = searchParams.get('search')
     const available = searchParams.get('available')
 
-    let result = [...houses]
+    // Build Mongoose filter object
+    const filter = {}
 
-    // Filter by property type
     if (type && type !== 'All') {
-        result = result.filter(house => house.type === type)
+        filter.type = type
     }
 
-    // Search by title or address
     if (search) {
-        result = result.filter(house =>
-            house.title.toLowerCase().includes(search.toLowerCase()) ||
-            house.address.toLowerCase().includes(search.toLowerCase())
-        )
+        // Case-insensitive search in title and address
+        filter.$or = [
+            { title: { $regex: search, $options: 'i' } },
+            { address: { $regex: search, $options: 'i' } },
+        ]
     }
 
-    // Filter by availability
     if (available === 'true') {
-        result = result.filter(house => house.isAvailable)
+        filter.isAvailable = true
     }
 
-    return NextResponse.json(result)
+    const houses = await House.find(filter).sort({ createdAt: -1 })
+    return NextResponse.json(houses)
 }
 
-// POST /api/houses — create a new house listing
+// POST /api/houses
 export async function POST(request) {
+    await dbConnect()
     try {
         const body = await request.json()
-
-        // Validate required fields
-        if (!body.title || !body.type || !body.price || !body.rooms) {
-            return NextResponse.json(
-                { error: 'Fields title, type, price, and rooms are required' },
-                { status: 400 }
-            )
-        }
-
-        if (typeof Number(body.price) !== 'number' || Number(body.price) <= 0) {
-            return NextResponse.json(
-                { error: 'Price must be a positive number' },
-                { status: 400 }
-            )
-        }
-
-        if (Number(body.rooms) < 1) {
-            return NextResponse.json(
-                { error: 'Rooms must be at least 1' },
-                { status: 400 }
-            )
-        }
-
-        const newHouse = addHouse(body)
-        return NextResponse.json(newHouse, { status: 201 })
+        const house = await House.create(body)
+        return NextResponse.json(house, { status: 201 })
     } catch (error) {
-        return NextResponse.json(
-            { error: 'Invalid JSON body' },
-            { status: 400 }
-        )
+        if (error.name === 'ValidationError') {
+            const messages = Object.values(error.errors).map((e) => e.message)
+            return NextResponse.json({ error: messages.join(', ') }, { status: 400 })
+        }
+        return NextResponse.json({ error: 'Server error' }, { status: 500 })
     }
 }

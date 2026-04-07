@@ -7,6 +7,10 @@ export default function HouseActions({ houseId, houseTitle }) {
     const [deleting, setDeleting] = useState(false)
     const router = useRouter()
 
+    function handleEdit() {
+        router.push(`/dashboard/houses/${houseId}/edit`)
+    }
+
     async function handleDelete() {
         setDeleting(true)
         try {
@@ -48,7 +52,10 @@ export default function HouseActions({ houseId, houseTitle }) {
 
     return (
         <div className="flex gap-2">
-            <button className="bg-emerald-700 text-white px-4 py-2 rounded hover:bg-emerald-800 cursor-pointer text-sm">
+            <button
+                onClick={handleEdit}
+                className="bg-emerald-700 text-white px-4 py-2 rounded hover:bg-emerald-800 cursor-pointer text-sm"
+            >
                 Edit
             </button>
             <button

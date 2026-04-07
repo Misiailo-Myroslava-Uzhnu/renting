@@ -1,11 +1,10 @@
-import StatsCard from "@/components/StatsCard";
-import { getHouseStats } from "@/lib/helpers";
+import StatsCard from '@/components/StatsCard'
+import { getHouseStats } from '@/lib/helpers'
 
-export const metadata = { title: "Dashboard" };
+export const metadata = { title: 'Dashboard' }
 
 export default async function DashboardPage() {
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    const stats = getHouseStats()
+    const stats = await getHouseStats()  // ← await обов'язковий!
 
     return (
         <div>
