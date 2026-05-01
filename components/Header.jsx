@@ -1,50 +1,80 @@
 'use client'
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { useSession, signOut } from 'next-auth/react'
 
 const navLinks = [
-    { href: "/", label: "Home" },
-    { href: "/listings", label: "Listings" },
-    { href: "/about", label: "About" },
-    { href: "/contact", label: "Contact" },
-    { href: "/dashboard", label: "Dashboard" },
-];
+    { href: '/', label: 'Home' },
+    { href: '/listings', label: 'Listings' },
+    { href: '/about', label: 'About' },
+    { href: '/contact', label: 'Contact' },
+]
 
 export default function Header() {
-    const pathname = usePathname();
+    const pathname = usePathname()
+    const { data: session, status } = useSession()
 
     return (
-        <header className="bg-emerald-800 text-white py-4">
+        <header className="bg-emerald-800 text-white py-4 shadow-md">
             <div className="container mx-auto px-4 flex justify-between items-center">
+
+                {/* Logo */}
                 <Link href="/" className="text-xl font-bold hover:text-emerald-200 transition">
-                    🏠 RentHome
+                    🏡 RentHome
                 </Link>
-                <nav>
+
+                {/* Nav + Auth */}
+                <nav className="flex items-center gap-6">
                     <ul className="flex gap-6">
                         {navLinks.map((link) => {
-                            // For "/" match exactly; for others match start (so /listings/1 also highlights "Listings")
                             const isActive =
-                                link.href === "/"
-                                    ? pathname === "/"
-                                    : pathname.startsWith(link.href);
-
+                                link.href === '/'
+                                    ? pathname === '/'
+                                    : pathname.startsWith(link.href)
                             return (
                                 <li key={link.href}>
                                     <Link
                                         href={link.href}
                                         className={`transition ${isActive
-                                                ? "text-emerald-300 font-semibold underline underline-offset-4"
-                                                : "hover:text-emerald-200"
+                                                ? 'text-emerald-300 font-semibold'
+                                                : 'hover:text-emerald-200'
                                             }`}
                                     >
                                         {link.label}
                                     </Link>
                                 </li>
-                            );
+                            )
                         })}
                     </ul>
+
+                    {/* Auth block */}
+                    {status === 'loading' ? (
+                        <span className="text-emerald-300 text-sm">...</span>
+                    ) : session ? (
+                        <div className="flex items-center gap-3">
+                            <Link
+                                href="/dashboard"
+                                className="text-emerald-200 hover:text-white transition text-sm font-medium"
+                            >
+                                👤 {session.user.name}
+                            </Link>
+                            <button
+                                onClick={() => signOut({ callbackUrl: '/' })}
+                                className="bg-emerald-700 hover:bg-emerald-600 px-3 py-1 rounded text-sm transition"
+                            >
+                                Sign Out
+                            </button>
+                        </div>
+                    ) : (
+                        <Link
+                            href="/auth/login"
+                            className="bg-emerald-700 hover:bg-emerald-600 px-4 py-2 rounded transition text-sm font-medium"
+                        >
+                            Sign In
+                        </Link>
+                    )}
                 </nav>
             </div>
         </header>
-    );
+    )
 }
