@@ -1,5 +1,7 @@
 import dbConnect from '@/lib/db'
 import House from '@/lib/models/House'
+import User from '@/lib/models/User'
+import bcrypt from 'bcryptjs'
 
 const initialHouses = [
     {
@@ -8,7 +10,7 @@ const initialHouses = [
         address: '12 Shevchenka St, Uzhhorod',
         price: 350,
         rooms: 1,
-        description: 'Bright, fully furnished studio with Wi-Fi, all utilities, and parking included. Great location near shops and public transport.',
+        description: 'Bright, fully furnished studio with Wi-Fi, all utilities, and parking included.',
         isAvailable: true,
     },
     {
@@ -17,7 +19,7 @@ const initialHouses = [
         address: '5 Lesi Ukrainky Ave, Uzhhorod',
         price: 700,
         rooms: 4,
-        description: 'Large house with a private garden, garage, and modern kitchen. Perfect for families. Quiet neighborhood.',
+        description: 'Large house with a private garden, garage, and modern kitchen.',
         isAvailable: true,
     },
     {
@@ -26,7 +28,7 @@ const initialHouses = [
         address: '88 Nezalezhnosti Blvd, Uzhhorod',
         price: 480,
         rooms: 2,
-        description: 'Renovated apartment on the 5th floor with a great city view and brand new appliances.',
+        description: 'Renovated apartment on the 5th floor with a great city view.',
         isAvailable: false,
     },
     {
@@ -35,7 +37,7 @@ const initialHouses = [
         address: '3 Prykarpatska St, Uzhhorod',
         price: 1500,
         rooms: 6,
-        description: 'Stunning villa with a private pool, home cinema, and landscaped garden. The ultimate luxury rental.',
+        description: 'Stunning villa with a private pool, home cinema, and landscaped garden.',
         isAvailable: true,
     },
     {
@@ -44,7 +46,7 @@ const initialHouses = [
         address: '21 Universytetska St, Uzhhorod',
         price: 220,
         rooms: 1,
-        description: 'Affordable and clean studio, ideal for students. All utilities included. 5-minute walk to the university.',
+        description: 'Affordable and clean studio, ideal for students.',
         isAvailable: true,
     },
     {
@@ -53,7 +55,7 @@ const initialHouses = [
         address: '7 Lisova St, Uzhhorod',
         price: 600,
         rooms: 3,
-        description: 'Peaceful house on a quiet street with a large backyard and two full bathrooms.',
+        description: 'Peaceful house on a quiet street with a large backyard.',
         isAvailable: false,
     },
     {
@@ -62,7 +64,7 @@ const initialHouses = [
         address: '14 Koriatovycha Sq, Uzhhorod',
         price: 550,
         rooms: 3,
-        description: 'Bright and spacious apartment in the heart of the city, near shops, cafes, and transport.',
+        description: 'Bright and spacious apartment in the heart of the city.',
         isAvailable: true,
     },
     {
@@ -71,7 +73,7 @@ const initialHouses = [
         address: '2 Sadova St, Nevytske',
         price: 1100,
         rooms: 5,
-        description: 'Charming villa surrounded by nature, with a terrace, BBQ area, and mountain views.',
+        description: 'Charming villa surrounded by nature, with a terrace and mountain views.',
         isAvailable: true,
     },
 ]
@@ -79,11 +81,38 @@ const initialHouses = [
 export async function GET() {
     try {
         await dbConnect()
+
+        // Seed houses
         await House.deleteMany({})
-        const houses = await House.create(initialHouses)
+        const houses = await House.insertMany(initialHouses)
+
+        // Seed test users
+        await User.deleteMany({})
+        const hashedPassword = await bcrypt.hash('password123', 10)
+
+        const users = await User.insertMany([
+            {
+                name: 'Admin User',
+                email: 'admin@test.com',
+                password: hashedPassword,
+                role: 'admin',
+            },
+            {
+                name: 'Regular User',
+                email: 'user@test.com',
+                password: hashedPassword,
+                role: 'user',
+            },
+        ])
+
         return Response.json({
-            message: `Database seeded: ${houses.length} houses created`,
-            houses,
+            message: 'Database seeded successfully',
+            houses: houses.length,
+            users: users.length,
+            testAccounts: [
+                { email: 'admin@test.com', password: 'password123', role: 'admin' },
+                { email: 'user@test.com', password: 'password123', role: 'user' },
+            ],
         })
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 })

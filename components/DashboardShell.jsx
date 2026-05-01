@@ -1,28 +1,54 @@
 'use client'
-import { useState } from 'react'
-import DashboardNav from './DashboardNav'
-import SidebarToggle from './SidebarToggle'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 
 export default function DashboardShell({ children }) {
-    const [sidebarOpen, setSidebarOpen] = useState(true)
+    const pathname = usePathname()
+    const { data: session } = useSession()
+    const isAdmin = session?.user?.role === 'admin'
+
+    const navLinks = [
+        { href: '/dashboard', label: '📊 Overview' },
+        { href: '/dashboard/houses', label: '🏡 Houses' },
+        // Show "Users" only for admin
+        ...(isAdmin ? [{ href: '/dashboard/users', label: '👥 Users' }] : []),
+    ]
 
     return (
-        <div className="flex min-h-[calc(100vh-130px)]">
-            <aside className={`bg-gray-800 text-white transition-all duration-300 shrink-0 ${sidebarOpen ? 'w-64 p-6' : 'w-14 p-2'}`}>
-                <SidebarToggle
-                    isOpen={sidebarOpen}
-                    onToggle={() => setSidebarOpen(!sidebarOpen)}
-                />
-                {sidebarOpen && (
-                    <>
-                        <h2 className="text-xl font-bold mb-6">⚙️ Dashboard</h2>
-                        <DashboardNav />
-                    </>
-                )}
+        <div className="flex min-h-screen">
+            {/* Sidebar */}
+            <aside className="w-64 bg-gray-800 text-white p-6 flex-shrink-0">
+                <h2 className="text-lg font-bold mb-6 text-emerald-400">Dashboard</h2>
+                <nav>
+                    <ul className="space-y-2">
+                        {navLinks.map((link) => {
+                            const isActive =
+                                link.href === '/dashboard'
+                                    ? pathname === '/dashboard'
+                                    : pathname.startsWith(link.href)
+                            return (
+                                <li key={link.href}>
+                                    <Link
+                                        href={link.href}
+                                        className={`block px-4 py-2 rounded transition-colors ${isActive
+                                            ? 'bg-emerald-700 text-white'
+                                            : 'text-gray-300 hover:bg-gray-700'
+                                            }`}
+                                    >
+                                        {link.label}
+                                    </Link>
+                                </li>
+                            )
+                        })}
+                    </ul>
+                </nav>
             </aside>
-            <div className="flex-1 bg-gray-100 p-8">
+
+            {/* Main content */}
+            <main className="flex-1 p-8 bg-gray-50">
                 {children}
-            </div>
+            </main>
         </div>
     )
 }

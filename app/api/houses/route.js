@@ -1,11 +1,9 @@
 import { NextResponse } from 'next/server'
 import dbConnect from '@/lib/db'
 import House from '@/lib/models/House'
+import { authorize } from '@/lib/authorize'
 
-// GET /api/houses
-// GET /api/houses?type=Studio
-// GET /api/houses?search=villa
-// GET /api/houses?available=true
+// GET /api/houses — public
 export async function GET(request) {
     await dbConnect()
 
@@ -14,7 +12,6 @@ export async function GET(request) {
     const search = searchParams.get('search')
     const available = searchParams.get('available')
 
-    // Build Mongoose filter object
     const filter = {}
 
     if (type && type !== 'All') {
@@ -22,7 +19,6 @@ export async function GET(request) {
     }
 
     if (search) {
-        // Case-insensitive search in title and address
         filter.$or = [
             { title: { $regex: search, $options: 'i' } },
             { address: { $regex: search, $options: 'i' } },
@@ -37,16 +33,19 @@ export async function GET(request) {
     return NextResponse.json(houses)
 }
 
-// POST /api/houses
+// POST /api/houses — admin only
 export async function POST(request) {
+    const { error } = await authorize('admin')
+    if (error) return error
+
     await dbConnect()
     try {
         const body = await request.json()
         const house = await House.create(body)
         return NextResponse.json(house, { status: 201 })
-    } catch (error) {
-        if (error.name === 'ValidationError') {
-            const messages = Object.values(error.errors).map((e) => e.message)
+    } catch (err) {
+        if (err.name === 'ValidationError') {
+            const messages = Object.values(err.errors).map((e) => e.message)
             return NextResponse.json({ error: messages.join(', ') }, { status: 400 })
         }
         return NextResponse.json({ error: 'Server error' }, { status: 500 })

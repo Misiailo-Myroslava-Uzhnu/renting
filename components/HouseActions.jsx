@@ -1,11 +1,17 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 
 export default function HouseActions({ houseId, houseTitle }) {
     const [showConfirm, setShowConfirm] = useState(false)
     const [deleting, setDeleting] = useState(false)
     const router = useRouter()
+    const { data: session } = useSession()
+    const isAdmin = session?.user?.role === 'admin'
+
+    // Non-admin users see nothing
+    if (!isAdmin) return null
 
     function handleEdit() {
         router.push(`/dashboard/houses/${houseId}/edit`)
@@ -31,7 +37,7 @@ export default function HouseActions({ houseId, houseTitle }) {
         return (
             <div className="flex items-center gap-2">
                 <span className="text-red-600 font-semibold text-sm">
-                    Delete "{houseTitle}"?
+                    Delete &quot;{houseTitle}&quot;?
                 </span>
                 <button
                     onClick={handleDelete}

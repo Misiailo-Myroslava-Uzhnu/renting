@@ -36,8 +36,8 @@ export default function Header() {
                                     <Link
                                         href={link.href}
                                         className={`transition ${isActive
-                                                ? 'text-emerald-300 font-semibold'
-                                                : 'hover:text-emerald-200'
+                                            ? 'text-emerald-300 font-semibold'
+                                            : 'hover:text-emerald-200'
                                             }`}
                                     >
                                         {link.label}
@@ -58,6 +58,12 @@ export default function Header() {
                             >
                                 👤 {session.user.name}
                             </Link>
+                            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${session.user.role === 'admin'
+                                    ? 'bg-red-500 text-white'
+                                    : 'bg-emerald-600 text-emerald-100'
+                                }`}>
+                                {session.user.role}
+                            </span>
                             <button
                                 onClick={() => signOut({ callbackUrl: '/' })}
                                 className="bg-emerald-700 hover:bg-emerald-600 px-3 py-1 rounded text-sm transition"
