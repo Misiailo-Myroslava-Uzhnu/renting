@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import dbConnect from '@/lib/db'
 import House from '@/lib/models/House'
 import { authorize } from '@/lib/authorize'
+import { createHouseSchema } from '@/lib/validations/house'
+import { sanitizeObject } from '@/lib/sanitize'
 
 // GET /api/houses — public
 export async function GET(request) {
@@ -39,14 +41,29 @@ export async function POST(request) {
     if (error) return error
 
     await dbConnect()
+
     try {
-        const body = await request.json()
-        const house = await House.create(body)
+        const data = await request.json()
+
+        // Step 1: Validate with zod
+        const result = createHouseSchema.safeParse(data)
+        if (!result.success) {
+            const messages = result.error.errors.map((e) => e.message)
+            return NextResponse.json({ errors: messages }, { status: 400 })
+        }
+
+        // Step 2: Sanitize — strip HTML from all string fields
+        const sanitized = sanitizeObject(result.data)
+
+        // Step 3: Save validated + sanitized data to DB
+        const house = await House.create(sanitized)
         return NextResponse.json(house, { status: 201 })
     } catch (err) {
-        if (err.name === 'ValidationError') {
-            const messages = Object.values(err.errors).map((e) => e.message)
-            return NextResponse.json({ error: messages.join(', ') }, { status: 400 })
+        if (err instanceof SyntaxError) {
+            return NextResponse.json(
+                { error: 'Invalid JSON body' },
+                { status: 400 }
+            )
         }
         return NextResponse.json({ error: 'Server error' }, { status: 500 })
     }

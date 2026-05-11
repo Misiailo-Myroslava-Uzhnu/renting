@@ -1,6 +1,7 @@
 import dbConnect from '@/lib/db'
 import User from '@/lib/models/User'
 import { authorize } from '@/lib/authorize'
+import { updateRoleSchema } from '@/lib/validations/user'
 
 // PUT /api/users/[id] — change role, admin only
 export async function PUT(request, { params }) {
@@ -11,14 +12,19 @@ export async function PUT(request, { params }) {
     const { id } = await params
 
     try {
-        const { role } = await request.json()
+        const data = await request.json()
 
-        if (!['user', 'admin'].includes(role)) {
+        // Validate with zod — only 'user' or 'admin' are accepted
+        const result = updateRoleSchema.safeParse(data)
+        if (!result.success) {
+            const messages = result.error.errors.map((e) => e.message)
             return Response.json(
-                { error: "Role must be 'user' or 'admin'" },
+                { error: messages.join(', ') },
                 { status: 400 }
             )
         }
+
+        const { role } = result.data
 
         // Admin cannot demote themselves
         if (id === session.user.id) {

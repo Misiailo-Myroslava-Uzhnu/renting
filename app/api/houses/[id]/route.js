@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import dbConnect from '@/lib/db'
 import House from '@/lib/models/House'
 import { authorize } from '@/lib/authorize'
+import { updateHouseSchema } from '@/lib/validations/house'
+import { sanitizeObject } from '@/lib/sanitize'
 
 // GET /api/houses/[id] — public
 export async function GET(request, { params }) {
@@ -25,15 +27,30 @@ export async function PUT(request, { params }) {
 
     await dbConnect()
     const { id } = await params
+
     try {
-        const body = await request.json()
-        const house = await House.findByIdAndUpdate(id, body, {
+        const data = await request.json()
+
+        // Step 1: Validate with zod (partial — all fields optional for PUT)
+        const result = updateHouseSchema.safeParse(data)
+        if (!result.success) {
+            const messages = result.error.errors.map((e) => e.message)
+            return NextResponse.json({ errors: messages }, { status: 400 })
+        }
+
+        // Step 2: Sanitize
+        const sanitized = sanitizeObject(result.data)
+
+        // Step 3: Update
+        const house = await House.findByIdAndUpdate(id, sanitized, {
             new: true,
             runValidators: true,
         })
+
         if (!house) {
             return NextResponse.json({ error: 'House not found' }, { status: 404 })
         }
+
         return NextResponse.json(house)
     } catch (err) {
         if (err.name === 'ValidationError') {
