@@ -11,6 +11,7 @@ export default function DashboardShell({ children }) {
     const navLinks = [
         { href: '/dashboard', label: '📊 Overview' },
         { href: '/dashboard/houses', label: '🏡 Houses' },
+        { href: '/dashboard/bookings', label: '📋 Bookings' },   // ← NEW
         // Show "Users" only for admin
         ...(isAdmin ? [{ href: '/dashboard/users', label: '👥 Users' }] : []),
     ]
