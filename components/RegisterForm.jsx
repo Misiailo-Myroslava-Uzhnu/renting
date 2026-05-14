@@ -1,73 +1,76 @@
 'use client'
-import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import Link from 'next/link'
+
+import { registerFormSchema } from '@/lib/validations/auth'
+import FormField from '@/components/forms/FormField'
 
 export default function RegisterForm() {
     const router = useRouter()
-    const [formData, setFormData] = useState({
-        name: '',
-        email: '',
-        password: '',
-        confirmPassword: '',
+    const {
+        register,
+        handleSubmit,
+        setError,
+        formState: { errors, isSubmitting },
+    } = useForm({
+        resolver: zodResolver(registerFormSchema),
+        defaultValues: {
+            name: '',
+            email: '',
+            password: '',
+            confirmPassword: '',
+        },
     })
-    const [error, setError] = useState(null)
-    const [isLoading, setIsLoading] = useState(false)
 
-    const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value })
-    }
-
-    const handleSubmit = async (e) => {
-        e.preventDefault()
-        setError(null)
-
-        if (formData.password !== formData.confirmPassword) {
-            setError('Passwords do not match')
-            return
-        }
-
-        setIsLoading(true)
-
+    const onSubmit = async (data) => {
         try {
-            // Step 1: Register
+            // Step 1: Register (don't send confirmPassword to server)
             const res = await fetch('/api/auth/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    name: formData.name,
-                    email: formData.email,
-                    password: formData.password,
+                    name: data.name,
+                    email: data.email,
+                    password: data.password,
                 }),
             })
+            const body = await res.json().catch(() => ({}))
 
-            const data = await res.json()
-
+            if (res.status === 409) {
+                // Duplicate email → map error to the email field
+                setError('email', {
+                    type: 'server',
+                    message: body.error || 'Email already in use',
+                })
+                toast.error('Email already taken')
+                return
+            }
             if (!res.ok) {
-                setError(data.error || 'Registration failed')
-                setIsLoading(false)
+                toast.error(body.error || 'Registration failed')
                 return
             }
 
             // Step 2: Auto sign-in after successful registration
-            const result = await signIn('credentials', {
-                email: formData.email,
-                password: formData.password,
+            const signInResult = await signIn('credentials', {
+                email: data.email,
+                password: data.password,
                 redirect: false,
             })
-
-            if (result?.error) {
-                // Registration succeeded but auto-login failed — redirect to login
+            if (signInResult?.error) {
+                toast.warning('Registered, but auto sign-in failed. Please log in.')
                 router.push('/auth/login')
                 return
             }
 
+            toast.success('Account created! Welcome to RentHome.')
             router.push('/dashboard')
             router.refresh()
         } catch {
-            setError('Something went wrong. Please try again.')
-            setIsLoading(false)
+            toast.error('Something went wrong. Please try again.')
         }
     }
 
@@ -78,83 +81,59 @@ export default function RegisterForm() {
                     Create Account
                 </h1>
 
-                {error && (
-                    <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">
-                        {error}
-                    </div>
-                )}
-
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label className="block text-gray-700 font-semibold mb-1">
-                            Full Name
-                        </label>
+                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField label="Full Name" error={errors.name?.message}>
                         <input
                             type="text"
-                            name="name"
-                            value={formData.name}
-                            onChange={handleChange}
-                            required
-                            className="w-full px-4 py-2 border rounded focus:outline-none focus:border-emerald-500"
+                            {...register('name')}
+                            className="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:border-emerald-500"
                         />
-                    </div>
+                    </FormField>
 
-                    <div>
-                        <label className="block text-gray-700 font-semibold mb-1">
-                            Email
-                        </label>
+                    <FormField label="Email" error={errors.email?.message}>
                         <input
                             type="email"
-                            name="email"
-                            value={formData.email}
-                            onChange={handleChange}
-                            required
-                            className="w-full px-4 py-2 border rounded focus:outline-none focus:border-emerald-500"
+                            {...register('email')}
+                            className="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:border-emerald-500"
                         />
-                    </div>
+                    </FormField>
 
-                    <div>
-                        <label className="block text-gray-700 font-semibold mb-1">
-                            Password
-                        </label>
+                    <FormField label="Password" error={errors.password?.message}>
                         <input
                             type="password"
-                            name="password"
-                            value={formData.password}
-                            onChange={handleChange}
-                            required
-                            minLength={6}
-                            className="w-full px-4 py-2 border rounded focus:outline-none focus:border-emerald-500"
+                            autoComplete="new-password"
+                            {...register('password')}
+                            className="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:border-emerald-500"
                         />
-                    </div>
+                    </FormField>
 
-                    <div>
-                        <label className="block text-gray-700 font-semibold mb-1">
-                            Confirm Password
-                        </label>
+                    <FormField
+                        label="Confirm Password"
+                        error={errors.confirmPassword?.message}
+                    >
                         <input
                             type="password"
-                            name="confirmPassword"
-                            value={formData.confirmPassword}
-                            onChange={handleChange}
-                            required
-                            minLength={6}
-                            className="w-full px-4 py-2 border rounded focus:outline-none focus:border-emerald-500"
+                            autoComplete="new-password"
+                            {...register('confirmPassword')}
+                            className="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:border-emerald-500"
                         />
-                    </div>
+                    </FormField>
 
                     <button
                         type="submit"
-                        disabled={isLoading}
+                        disabled={isSubmitting}
                         className="w-full bg-emerald-700 text-white py-2 rounded hover:bg-emerald-800 font-semibold disabled:opacity-50 transition"
                     >
-                        {isLoading ? 'Creating account...' : 'Create Account'}
+                        {isSubmitting ? 'Creating account...' : 'Create Account'}
                     </button>
                 </form>
 
-                <p className="text-center mt-4 text-gray-600">
+                <p className="text-center mt-4 text-gray-600 text-sm">
                     Already have an account?{' '}
-                    <Link href="/auth/login" className="text-emerald-700 hover:underline">
+                    <Link
+                        href="/auth/login"
+                        className="text-emerald-700 hover:underline"
+                    >
                         Sign In
                     </Link>
                 </p>

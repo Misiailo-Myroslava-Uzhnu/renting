@@ -1,42 +1,46 @@
 'use client'
-import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import Link from 'next/link'
+
+import { loginSchema } from '@/lib/validations/auth'
+import FormField from '@/components/forms/FormField'
 
 export default function LoginForm() {
     const router = useRouter()
-    const [formData, setFormData] = useState({ email: '', password: '' })
-    const [error, setError] = useState(null)
-    const [isLoading, setIsLoading] = useState(false)
+    const {
+        register,
+        handleSubmit,
+        setError,
+        formState: { errors, isSubmitting },
+    } = useForm({
+        resolver: zodResolver(loginSchema),
+        defaultValues: { email: '', password: '' },
+    })
 
-    const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value })
-    }
-
-    const handleSubmit = async (e) => {
-        e.preventDefault()
-        setError(null)
-        setIsLoading(true)
-
+    const onSubmit = async (data) => {
         try {
             const result = await signIn('credentials', {
-                email: formData.email,
-                password: formData.password,
-                redirect: false, // handle redirect manually
+                ...data,
+                redirect: false,
             })
-
             if (result?.error) {
-                setError('Invalid email or password')
-                setIsLoading(false)
+                // Map server error to the password field
+                setError('password', {
+                    type: 'server',
+                    message: 'Invalid email or password',
+                })
+                toast.error('Sign in failed')
                 return
             }
-
+            toast.success('Welcome to RentHome!')
             router.push('/dashboard')
             router.refresh()
         } catch {
-            setError('Something went wrong. Please try again.')
-            setIsLoading(false)
+            toast.error('Something went wrong. Please try again.')
         }
     }
 
@@ -47,53 +51,40 @@ export default function LoginForm() {
                     Sign In
                 </h1>
 
-                {error && (
-                    <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">
-                        {error}
-                    </div>
-                )}
-
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label className="block text-gray-700 font-semibold mb-1">
-                            Email
-                        </label>
+                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField label="Email" error={errors.email?.message}>
                         <input
                             type="email"
-                            name="email"
-                            value={formData.email}
-                            onChange={handleChange}
-                            required
-                            className="w-full px-4 py-2 border rounded focus:outline-none focus:border-emerald-500"
+                            autoComplete="email"
+                            {...register('email')}
+                            className="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:border-emerald-500"
                         />
-                    </div>
+                    </FormField>
 
-                    <div>
-                        <label className="block text-gray-700 font-semibold mb-1">
-                            Password
-                        </label>
+                    <FormField label="Password" error={errors.password?.message}>
                         <input
                             type="password"
-                            name="password"
-                            value={formData.password}
-                            onChange={handleChange}
-                            required
-                            className="w-full px-4 py-2 border rounded focus:outline-none focus:border-emerald-500"
+                            autoComplete="current-password"
+                            {...register('password')}
+                            className="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:border-emerald-500"
                         />
-                    </div>
+                    </FormField>
 
                     <button
                         type="submit"
-                        disabled={isLoading}
+                        disabled={isSubmitting}
                         className="w-full bg-emerald-700 text-white py-2 rounded hover:bg-emerald-800 font-semibold disabled:opacity-50 transition"
                     >
-                        {isLoading ? 'Signing in...' : 'Sign In'}
+                        {isSubmitting ? 'Signing in...' : 'Sign In'}
                     </button>
                 </form>
 
-                <p className="text-center mt-4 text-gray-600">
-                    Don't have an account?{' '}
-                    <Link href="/auth/register" className="text-emerald-700 hover:underline">
+                <p className="text-center mt-4 text-gray-600 text-sm">
+                    Don&apos;t have an account?{' '}
+                    <Link
+                        href="/auth/register"
+                        className="text-emerald-700 hover:underline"
+                    >
                         Register
                     </Link>
                 </p>

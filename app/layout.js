@@ -4,15 +4,13 @@ import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import AuthProvider from '@/components/AuthProvider'
 import { FavoritesProvider } from '@/contexts/FavoritesContext'
+import { Toaster } from 'sonner'                          // ← NEW IMPORT
 
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata = {
-  title: {
-    default: "RentHome — House Rental Service",
-    template: "%s | RentHome",
-  },
-  description: "Find your perfect home to rent.",
+  title: { default: 'RentHome — House Rental Service', template: '%s | RentHome' },
+  description: 'Find your perfect home to rent.',
 }
 
 export default function RootLayout({ children }) {
@@ -22,12 +20,11 @@ export default function RootLayout({ children }) {
         <AuthProvider>
           <FavoritesProvider>
             <Header />
-            <main className="flex-1">
-              {children}
-            </main>
+            <main className="flex-1">{children}</main>
             <Footer />
           </FavoritesProvider>
         </AuthProvider>
+        <Toaster richColors position="top-right" />   {/* ← ADD THIS */}
       </body>
     </html>
   )

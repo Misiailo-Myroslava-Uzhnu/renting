@@ -1,12 +1,12 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'        // ← ADD
 
 export default function RoleToggle({ userId, currentRole, currentUserId }) {
     const [loading, setLoading] = useState(false)
     const router = useRouter()
 
-    // Don't show button for the currently logged-in admin
     if (userId === currentUserId) {
         return <span className="text-xs text-gray-400">(you)</span>
     }
@@ -22,13 +22,14 @@ export default function RoleToggle({ userId, currentRole, currentUserId }) {
                 body: JSON.stringify({ role: newRole }),
             })
             if (!response.ok) {
-                const data = await response.json()
-                alert(data.error || 'Failed to change role')
+                const data = await response.json().catch(() => ({}))
+                toast.error(data.error || 'Failed to change role')    // ← toast
                 return
             }
-            router.refresh() // re-render Server Component with new data
+            toast.success(`Role changed to: ${newRole}`)              // ← toast
+            router.refresh()
         } catch {
-            alert('Connection error')
+            toast.error('Connection error')                            // ← toast
         } finally {
             setLoading(false)
         }

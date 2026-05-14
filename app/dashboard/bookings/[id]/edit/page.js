@@ -2,7 +2,13 @@
 import { useEffect, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
 import Link from 'next/link'
+
+import { updateBookingSchema } from '@/lib/validations/booking'
+import FormField from '@/components/forms/FormField'
 
 const STATUSES = [
     { value: 'pending', label: 'Pending' },
@@ -18,23 +24,29 @@ export default function EditBookingPage() {
     const { data: session, status: sessionStatus } = useSession()
 
     const [booking, setBooking] = useState(null)
-    const [status, setStatus] = useState('pending')
-    const [notes, setNotes] = useState('')
     const [loading, setLoading] = useState(true)
-    const [saving, setSaving] = useState(false)
-    const [error, setError] = useState('')
+
+    const {
+        register,
+        handleSubmit,
+        reset,
+        formState: { errors, isSubmitting },
+    } = useForm({
+        resolver: zodResolver(updateBookingSchema),
+        defaultValues: { status: 'pending', notes: '' },
+    })
 
     useEffect(() => {
         fetch(`/api/bookings/${params.id}`)
             .then((res) => res.json())
             .then((data) => {
-                if (data.error) { setError(data.error); setLoading(false); return }
+                if (data.error) { setLoading(false); return }
                 setBooking(data)
-                setStatus(data.status)
-                setNotes(data.notes || '')
+                // Populate form with existing values
+                reset({ status: data.status, notes: data.notes || '' })
                 setLoading(false)
             })
-    }, [params.id])
+    }, [params.id, reset])
 
     if (sessionStatus === 'loading' || loading) {
         return <div className="text-gray-500">Loading...</div>
@@ -48,31 +60,33 @@ export default function EditBookingPage() {
         )
     }
 
-    const handleSubmit = async (e) => {
-        e.preventDefault()
-        setSaving(true)
-        setError('')
-        const res = await fetch(`/api/bookings/${params.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status, notes }),
-        })
-        const body = await res.json().catch(() => ({}))
-        setSaving(false)
-        if (!res.ok) {
-            setError(body.errors?.join(', ') || body.error || 'Failed to save')
-            return
-        }
-        router.push(`/dashboard/bookings/${params.id}`)
-        router.refresh()
-    }
-
     if (!booking) {
         return (
             <div className="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded">
-                {error || 'Booking not found'}
+                Booking not found.
             </div>
         )
+    }
+
+    const onSubmit = async (data) => {
+        try {
+            const res = await fetch(`/api/bookings/${params.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data),
+            })
+            const body = await res.json().catch(() => ({}))
+            if (!res.ok) {
+                throw new Error(
+                    body.errors?.join(', ') || body.error || 'Failed to save'
+                )
+            }
+            toast.success('Booking updated')
+            router.push(`/dashboard/bookings/${params.id}`)
+            router.refresh()
+        } catch (e) {
+            toast.error(e.message)
+        }
     }
 
     const items = booking.items || []
@@ -90,13 +104,10 @@ export default function EditBookingPage() {
 
             <h1 className="text-3xl font-bold text-gray-900 mb-6">Edit Booking</h1>
 
-            {error && (
-                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-6">
-                    {error}
-                </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="bg-white p-6 rounded-lg shadow space-y-5">
+            <form
+                onSubmit={handleSubmit(onSubmit)}
+                className="bg-white p-6 rounded-lg shadow space-y-5"
+            >
                 {/* Read-only summary */}
                 <div className="text-sm text-gray-600 border-b pb-4">
                     <div>Tenant: <strong>{booking.user?.name}</strong></div>
@@ -104,10 +115,8 @@ export default function EditBookingPage() {
                     <ul className="mt-1 ml-4 list-disc">
                         {items.map((it) => (
                             <li key={it._id}>
-                                {it.house
-                                    ? `🏡 ${it.house.title}`
-                                    : '(property deleted)'}{' '}
-                                × {it.months} mo (${it.priceAtBooking}/mo)
+                                {it.house ? `🏡 ${it.house.title}` : '(deleted)'}
+                                {' '}× {it.months} mo (${it.priceAtBooking}/mo)
                             </li>
                         ))}
                     </ul>
@@ -116,42 +125,33 @@ export default function EditBookingPage() {
                     </div>
                 </div>
 
-                <div>
-                    <label className="block text-gray-700 font-semibold mb-1">
-                        Status *
-                    </label>
+                <FormField label="Status" required error={errors.status?.message}>
                     <select
-                        required
-                        value={status}
-                        onChange={(e) => setStatus(e.target.value)}
-                        className="w-full px-4 py-2 border rounded focus:outline-none focus:border-emerald-500"
+                        {...register('status')}
+                        className="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:border-emerald-500"
                     >
                         {STATUSES.map((s) => (
                             <option key={s.value} value={s.value}>{s.label}</option>
                         ))}
                     </select>
-                </div>
+                </FormField>
 
-                <div>
-                    <label className="block text-gray-700 font-semibold mb-1">
-                        Notes
-                    </label>
+                <FormField label="Notes" error={errors.notes?.message}>
                     <textarea
                         rows="3"
-                        maxLength="300"
-                        value={notes}
-                        onChange={(e) => setNotes(e.target.value)}
-                        className="w-full px-4 py-2 border rounded focus:outline-none focus:border-emerald-500"
+                        maxLength={300}
+                        {...register('notes')}
+                        className="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:border-emerald-500"
                     />
-                </div>
+                </FormField>
 
                 <div className="flex gap-4">
                     <button
                         type="submit"
-                        disabled={saving}
+                        disabled={isSubmitting}
                         className="bg-emerald-700 text-white px-6 py-3 rounded hover:bg-emerald-800 font-semibold disabled:opacity-50"
                     >
-                        {saving ? 'Saving...' : 'Save Changes'}
+                        {isSubmitting ? 'Saving...' : 'Save Changes'}
                     </button>
                     <Link
                         href={`/dashboard/bookings/${params.id}`}
